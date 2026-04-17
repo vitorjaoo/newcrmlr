@@ -421,9 +421,9 @@ def gerar_dados():
     )
 
     df_churn = df_clientes.merge(df_ult, on="cnpj", how="left")
-    df_churn["dias_sem_compra"] = (
-        today - df_churn["ultima_compra"]
-    ).dt.days
+    df_churn["dias_sem_compra"] = df_churn["ultima_compra"].apply(
+        lambda d: (today - d).days if pd.notna(d) else None
+    )
     df_churn["pct_ciclo"] = (
         df_churn["dias_sem_compra"] / df_churn["ciclo_medio_compra"] * 100
     ).round(1)

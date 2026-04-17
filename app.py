@@ -995,7 +995,7 @@ with tab3:
         for _, row in df_fat_sorted.iterrows():
             fig_fab.add_vline(
                 x=row["sla_faturamento"],
-                line=dict(color="#D4A37355", width=1, dash="dot"),
+                line=dict(color="rgba(212,163,115,0.35)", width=1, dash="dot"),
             )
         fig_fab.update_layout(
             **plotly_dark(),

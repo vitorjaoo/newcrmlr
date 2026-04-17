@@ -265,6 +265,32 @@ hr { border-color: #1E1E1E !important; margin: 1.2rem 0 !important; }
 
 
 # ──────────────────────────────────────────────────────────────
+# CONEXÃO SUPABASE (opcional — usa mock se não configurado)
+# ──────────────────────────────────────────────────────────────
+SUPABASE_ATIVO = False
+try:
+    from supabase import create_client
+    if "SUPABASE_URL" in st.secrets and "SUPABASE_KEY" in st.secrets:
+        _sb = create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
+        SUPABASE_ATIVO = True
+except Exception:
+    pass
+
+def carregar_do_supabase():
+    """Carrega dados reais do Supabase quando configurado."""
+    df_ped = pd.DataFrame(_sb.table("v_logistica_ativa").select("*").execute().data)
+    df_cli = pd.DataFrame(_sb.table("clientes").select("*").execute().data)
+    df_chu = pd.DataFrame(_sb.table("v_churn_alerta").select("*").execute().data)
+    df_mix = pd.DataFrame(_sb.table("v_mix_ausente").select("*").execute().data)
+    # Converte datas
+    for col in ["data_pedido","data_faturamento","data_expedicao","data_entrega","data_prev_entrega"]:
+        if col in df_ped.columns:
+            df_ped[col] = pd.to_datetime(df_ped[col], errors="coerce").dt.date
+    if "ultima_compra" in df_chu.columns:
+        df_chu["ultima_compra"] = pd.to_datetime(df_chu["ultima_compra"], errors="coerce").dt.date
+    return df_ped, df_cli, df_chu, df_mix
+
+# ──────────────────────────────────────────────────────────────
 # MOCK DATA — Geração determinística
 # ──────────────────────────────────────────────────────────────
 random.seed(42)
@@ -463,7 +489,10 @@ def gerar_dados():
     return df_pedidos, df_clientes, df_churn, df_mix
 
 
-df_pedidos, df_clientes, df_churn, df_mix = gerar_dados()
+if SUPABASE_ATIVO:
+    df_pedidos, df_clientes, df_churn, df_mix = carregar_do_supabase()
+else:
+    df_pedidos, df_clientes, df_churn, df_mix = gerar_dados()
 today = date.today()
 
 
@@ -1020,12 +1049,13 @@ with tab3:
             textfont=dict(color="#888", size=9, family="Courier New"),
             hovertemplate="%{x}: %{y}%<extra></extra>",
         ))
+        _l48 = plotly_dark()
+        _l48["xaxis"]["tickangle"] = -30
         fig_48.update_layout(
-            **plotly_dark(),
+            **_l48,
             title=dict(text="% PEDIDOS FATURADOS EM ≤ 48h",
                        font=dict(color="#555", size=10, family="Courier New"), x=0),
             height=300, yaxis=dict(range=[0, 105], ticksuffix="%"),
-            xaxis=dict(tickangle=-30),
         )
         st.plotly_chart(fig_48, use_container_width=True, config={"displayModeBar": False})
 
